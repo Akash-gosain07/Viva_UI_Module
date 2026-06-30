@@ -24,7 +24,7 @@ interface SidebarSection {
 }
 
 interface SidebarProps {
-  role: "student" | "faculty"
+  role: "student" | "faculty" | "admin"
   onLogout?: () => void
 }
 
@@ -72,11 +72,33 @@ const facultyNav: SidebarSection[] = [
   },
 ]
 
+const adminNav: SidebarSection[] = [
+  {
+    items: [
+      { label: "Overview", href: "/admin/dashboard", icon: LayoutDashboard },
+    ],
+  },
+  {
+    title: "Management",
+    items: [
+      { label: "Faculty Records", href: "/admin/faculty", icon: Users },
+      { label: "Student Records", href: "/admin/students", icon: Users },
+    ],
+  },
+  {
+    title: "Analytics",
+    items: [
+      { label: "Institution Stats", href: "/admin/analytics", icon: BarChart3 },
+      { label: "System Reports", href: "/admin/reports", icon: FileText },
+    ],
+  },
+]
+
 export function Sidebar({ role, onLogout }: SidebarProps) {
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const location = useLocation()
-  const sections = role === "student" ? studentNav : facultyNav
+  const sections = role === "student" ? studentNav : role === "faculty" ? facultyNav : adminNav
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col">
@@ -97,7 +119,7 @@ export function Sidebar({ role, onLogout }: SidebarProps) {
       {!collapsed && (
         <div className="px-4 py-2">
           <span className="text-xs font-medium text-blue-400 uppercase tracking-widest">
-            {role === "student" ? "Student Portal" : "Faculty Portal"}
+            {role === "student" ? "Student Portal" : role === "faculty" ? "Faculty Portal" : "Admin Portal"}
           </span>
         </div>
       )}

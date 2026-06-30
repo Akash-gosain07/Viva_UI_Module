@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from "react"
 
-export type Role = "student" | "faculty" | null
+export type Role = "student" | "faculty" | "admin" | null
 
 export interface AuthUser {
   id: string
@@ -24,6 +24,7 @@ interface AuthContextType {
   login: (email: string, role: Role) => boolean
   logout: () => void
   register: (data: any, role: Role) => void
+  updateUser: (data: Partial<AuthUser>) => void
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -108,8 +109,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("viva_users", JSON.stringify(users))
   }
 
+  function updateUser(data: Partial<AuthUser>) {
+    if (!user) return
+    const updatedUser = { ...user, ...data }
+    setUser(updatedUser)
+    localStorage.setItem("viva_session", JSON.stringify(updatedUser))
+
+    const usersStr = localStorage.getItem("viva_users")
+    if (usersStr) {
+      try {
+        const users: AuthUser[] = JSON.parse(usersStr)
+        const existingIdx = users.findIndex(u => u.id === user.id)
+        if (existingIdx >= 0) {
+          users[existingIdx] = updatedUser
+          localStorage.setItem("viva_users", JSON.stringify(users))
+        }
+      } catch (e) {}
+    }
+  }
+
   return (
-    <AuthContext.Provider value={{ user, role, login, logout, register }}>
+    <AuthContext.Provider value={{ user, role, login, logout, register, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

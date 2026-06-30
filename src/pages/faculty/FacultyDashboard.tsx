@@ -1,7 +1,11 @@
 // src/pages/faculty/FacultyDashboard.tsx
+import { useState, useEffect } from "react"
 import { motion } from "framer-motion"
-import { Users, BookOpen, Monitor, TrendingUp, Activity, Clock, InboxIcon } from "lucide-react"
+import { Users, BookOpen, Monitor, TrendingUp, Activity, Clock, InboxIcon, Settings, Save } from "lucide-react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { StatCard } from "@/components/common/StatCard"
 import { PageHeader } from "@/components/common/PageHeader"
@@ -28,7 +32,22 @@ const activityColors: Record<string, string> = {
 
 export function FacultyDashboard() {
   const { user } = useAuth()
-  
+  const [timeLimitStr, setTimeLimitStr] = useState("30")
+
+  useEffect(() => {
+    const saved = localStorage.getItem("viva_time_limit")
+    if (saved) {
+      setTimeLimitStr((parseInt(saved) / 60).toString())
+    }
+  }, [])
+
+  function handleSaveTimeLimit() {
+    const mins = parseInt(timeLimitStr)
+    if (!isNaN(mins) && mins > 0) {
+      localStorage.setItem("viva_time_limit", (mins * 60).toString())
+      alert("Default time limit saved successfully!")
+    }
+  }
   return (
     <div className="max-w-6xl mx-auto">
       <PageHeader
@@ -148,6 +167,35 @@ export function FacultyDashboard() {
                 ))}
               </div>
             )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-6">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base flex items-center gap-2">
+              <Settings className="w-4 h-4 text-slate-500" />
+              Examination Settings
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-end gap-4 max-w-sm">
+              <div className="space-y-1.5 flex-1">
+                <Label htmlFor="time-limit">Default Viva Time Limit (Minutes)</Label>
+                <Input 
+                  id="time-limit" 
+                  type="number" 
+                  min="1"
+                  value={timeLimitStr} 
+                  onChange={(e) => setTimeLimitStr(e.target.value)} 
+                />
+              </div>
+              <Button onClick={handleSaveTimeLimit}>
+                <Save className="w-4 h-4 mr-2" />
+                Save
+              </Button>
+            </div>
           </CardContent>
         </Card>
       </div>

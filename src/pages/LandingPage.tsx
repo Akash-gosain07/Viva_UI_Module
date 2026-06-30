@@ -92,8 +92,11 @@ export function LandingPage() {
             <Button variant="ghost" size="sm" asChild>
               <Link to="/student/login">Student Login</Link>
             </Button>
-            <Button size="sm" asChild>
+            <Button variant="ghost" size="sm" asChild>
               <Link to="/faculty/login">Faculty Login</Link>
+            </Button>
+            <Button size="sm" asChild>
+              <Link to="/admin/login">Admin Login</Link>
             </Button>
           </div>
         </div>
@@ -287,6 +290,9 @@ export function LandingPage() {
             </Button>
             <Button size="xl" variant="outline" className="text-white border-white/20 hover:bg-white/10" asChild>
               <Link to="/faculty/login">Faculty Portal</Link>
+            </Button>
+            <Button size="xl" variant="outline" className="text-white border-white/20 hover:bg-white/10" asChild>
+              <Link to="/admin/login">Admin Portal</Link>
             </Button>
           </div>
         </div>

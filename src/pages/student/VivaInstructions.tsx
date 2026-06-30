@@ -3,14 +3,14 @@ import { useNavigate } from "react-router-dom"
 import { motion } from "framer-motion"
 import {
   Mic2, Clock, Globe, Shield, CheckCircle, AlertTriangle,
-  ChevronRight, BookOpen, Volume2, Wifi,
+  ChevronRight, BookOpen, Volume2, Wifi, Camera, VideoOff
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { PageHeader } from "@/components/common/PageHeader"
-import { useState } from "react"
+import { useState, useRef, useEffect } from "react"
 
 const rules = [
   "Ensure you are in a quiet environment with minimal background noise before starting.",
@@ -36,6 +36,7 @@ const languages = [
 
 const checklist = [
   { id: "mic", label: "Microphone connected and working" },
+  { id: "camera", label: "Camera connected and working" },
   { id: "quiet", label: "In a quiet environment" },
   { id: "browser", label: "Using a supported browser (Chrome, Firefox, Edge)" },
   { id: "internet", label: "Stable internet connection" },
@@ -46,6 +47,32 @@ export function VivaInstructions() {
   const navigate = useNavigate()
   const [checked, setChecked] = useState<Record<string, boolean>>({})
   const allChecked = checklist.every((item) => checked[item.id])
+  
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [isCameraActive, setIsCameraActive] = useState(false)
+
+  useEffect(() => {
+    async function setupPreviewCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          setIsCameraActive(true)
+          setChecked((c) => ({ ...c, camera: true })) // Auto check
+        }
+      } catch (err) {
+        console.error("Camera preview failed", err)
+      }
+    }
+    setupPreviewCamera()
+
+    return () => {
+      if (videoRef.current?.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream
+        stream.getTracks().forEach(track => track.stop())
+      }
+    }
+  }, [])
 
   return (
     <div className="max-w-4xl mx-auto">
@@ -161,6 +188,40 @@ export function VivaInstructions() {
           </Card>
         </div>
       </div>
+
+      {/* Camera Preview */}
+      <Card className="mb-6">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <Camera className="w-4 h-4 text-purple-600" />
+            Camera Preview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="bg-slate-900 rounded-lg overflow-hidden relative border flex items-center justify-center max-w-md mx-auto aspect-video">
+            <video 
+              ref={videoRef} 
+              autoPlay 
+              playsInline 
+              muted 
+              className={`w-full h-full object-cover ${!isCameraActive && "hidden"}`} 
+            />
+            {!isCameraActive && (
+              <div className="flex flex-col items-center justify-center text-white/50">
+                  <VideoOff className="w-6 h-6 mb-2" />
+                  <p className="text-xs">Connecting to camera...</p>
+              </div>
+            )}
+            <div className="absolute top-2 right-2 flex items-center gap-1.5 bg-black/60 backdrop-blur text-white text-[10px] font-medium px-2 py-1 rounded">
+              <span className={`w-1.5 h-1.5 rounded-full ${isCameraActive ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+              PREVIEW
+            </div>
+          </div>
+          <p className="text-xs text-center text-muted-foreground mt-3">
+            Please ensure your face is clearly visible and well-lit.
+          </p>
+        </CardContent>
+      </Card>
 
       {/* Pre-exam checklist */}
       <Card className="mb-6">

@@ -1,11 +1,11 @@
 // src/pages/student/VivaExamination.tsx
-import { useState, useEffect, useCallback } from "react"
+import { useState, useEffect, useCallback, useRef } from "react"
 import { useNavigate } from "react-router-dom"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Mic, Square, ChevronLeft, ChevronRight, Send,
   Clock, CheckCircle2, Circle, AlertTriangle, Loader2,
-  InboxIcon,
+  InboxIcon, Camera, VideoOff
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -15,8 +15,6 @@ import { useTimer } from "@/hooks/useTimer"
 import { useVoiceRecorder } from "@/hooks/useVoiceRecorder"
 import { mockVivaQuestions, mockTranscriptLines } from "@/services/mockData"
 
-const TOTAL_EXAM_SECONDS = 30 * 60
-
 export function VivaExamination() {
   const navigate = useNavigate()
   const [currentQ, setCurrentQ] = useState(0)
@@ -24,9 +22,15 @@ export function VivaExamination() {
   const [transcript, setTranscript] = useState<string[]>([])
   const [submitting, setSubmitting] = useState(false)
   const [showSubmitConfirm, setShowSubmitConfirm] = useState(false)
+  
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [isCameraActive, setIsCameraActive] = useState(false)
+  const [suspiciousWarning, setSuspiciousWarning] = useState<string | null>(null)
+  
+  const initialTime = parseInt(localStorage.getItem("viva_time_limit") || "1800")
 
   const examTimer = useTimer({
-    initialSeconds: TOTAL_EXAM_SECONDS,
+    initialSeconds: initialTime,
     autoStart: mockVivaQuestions.length > 0,
     countdown: true,
   })
@@ -38,6 +42,50 @@ export function VivaExamination() {
   const recorder = useVoiceRecorder()
 
   const question = mockVivaQuestions[currentQ]
+
+  useEffect(() => {
+    async function setupCamera() {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true })
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream
+          setIsCameraActive(true)
+        }
+      } catch (err) {
+        console.error("Error accessing camera", err)
+      }
+    }
+    setupCamera()
+
+    return () => {
+      if (videoRef.current?.srcObject) {
+        const stream = videoRef.current.srcObject as MediaStream
+        stream.getTracks().forEach(track => track.stop())
+      }
+    }
+  }, [])
+
+  // Simulate Suspicious Activity warning
+  useEffect(() => {
+    let timeout: ReturnType<typeof setTimeout>
+    let dismissTimeout: ReturnType<typeof setTimeout>
+    
+    if (recorder.isRecording) {
+      // Simulate detection after 7 seconds of recording
+      timeout = setTimeout(() => {
+        setSuspiciousWarning("Suspicious Activity: Multiple faces detected!")
+        
+        // Auto-dismiss warning after 5 seconds
+        dismissTimeout = setTimeout(() => setSuspiciousWarning(null), 5000)
+      }, 7000)
+    } else {
+      setSuspiciousWarning(null)
+    }
+    return () => {
+      clearTimeout(timeout)
+      clearTimeout(dismissTimeout)
+    }
+  }, [recorder.isRecording])
 
   useEffect(() => {
     let intervalId: ReturnType<typeof setInterval>
@@ -292,9 +340,48 @@ export function VivaExamination() {
           </div>
         </div>
 
-        {/* Transcript panel */}
-        <div className="md:col-span-2">
-          <Card className="h-full">
+        <div className="md:col-span-2 space-y-5">
+          {/* Camera monitoring */}
+          <Card>
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm flex items-center gap-2">
+                {isCameraActive ? <Camera className="w-4 h-4 text-green-600" /> : <VideoOff className="w-4 h-4 text-slate-400" />}
+                Live Monitoring
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="aspect-video bg-slate-900 rounded-lg overflow-hidden relative border flex items-center justify-center">
+                <video 
+                  ref={videoRef} 
+                  autoPlay 
+                  playsInline 
+                  muted 
+                  className={`w-full h-full object-cover ${!isCameraActive && "hidden"}`} 
+                />
+                {!isCameraActive && (
+                  <div className="flex flex-col items-center justify-center text-white/50">
+                     <VideoOff className="w-6 h-6 mb-2" />
+                     <p className="text-xs">Camera offline</p>
+                  </div>
+                )}
+                
+                {suspiciousWarning && (
+                  <div className="absolute top-0 left-0 w-full p-2 bg-red-600/90 backdrop-blur-sm text-white flex items-center justify-center gap-2 animate-in slide-in-from-top-4 fade-in z-10">
+                    <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                    <span className="text-xs font-semibold">{suspiciousWarning}</span>
+                  </div>
+                )}
+
+                <div className="absolute bottom-2 right-2 flex items-center gap-1.5 bg-black/60 backdrop-blur text-white text-[10px] font-medium px-2 py-1 rounded">
+                  <span className={`w-1.5 h-1.5 rounded-full ${isCameraActive ? "bg-green-500 animate-pulse" : "bg-red-500"}`} />
+                  REC
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Transcript panel */}
+          <Card className="h-full max-h-[500px]">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm">Real-time Transcript</CardTitle>
             </CardHeader>
